@@ -1,0 +1,52 @@
+# Secrets — NEVER commit
+.env
+.env.local
+*.pem
+*.key
+secrets/
+credentials.json
+
+# Data & models — too big / may have license issues
+data/raw/
+checkpoints/
+*.safetensors
+*.bin
+*.gguf
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store
+
+# Experiment junk
+wandb/
+mlruns/
+outputs/
+tmp/
+
+# Paper build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.synctex.gz
