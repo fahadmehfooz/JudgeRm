@@ -24,6 +24,7 @@ from openai import AsyncOpenAI
 from judgerm.trajectories import (
     generate_trajectories,
     load_gsm8k,
+    load_math,
     save_trajectories,
 )
 
@@ -32,7 +33,7 @@ DEFAULT_MODEL = "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--dataset", default="gsm8k", choices=["gsm8k"])
+    p.add_argument("--dataset", default="gsm8k", choices=["gsm8k", "math"])
     p.add_argument("--split", default="train", choices=["train", "test"])
     p.add_argument("--n-problems", type=int, default=10)
     p.add_argument("--n-samples", type=int, default=3, help="Trajectories per problem")
@@ -60,6 +61,8 @@ async def run(args: argparse.Namespace) -> int:
 
     if args.dataset == "gsm8k":
         problems = load_gsm8k(split=args.split, n=args.n_problems)
+    elif args.dataset == "math":
+        problems = load_math(split=args.split, n=args.n_problems)
     else:
         raise ValueError(f"Unsupported dataset: {args.dataset}")
 

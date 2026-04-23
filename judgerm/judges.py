@@ -97,6 +97,10 @@ class JudgeConfig:
     api_key: str = DEFAULT_API_KEY
     temperature: float = 0.0
     max_tokens: int = 200
+    # Mistral-Instruct v0.1-v0.3 chat templates reject a "system" role —
+    # they require user/assistant alternation. Set this True to prepend the
+    # system content into the user message instead.
+    merge_system_into_user: bool = False
 
 
 # Presets matching PLAN.md's three judges. The `model` string MUST match
@@ -183,10 +187,16 @@ class Judge:
             prior_steps=_format_prior_steps(prior_steps),
             current_step=current_step.strip(),
         )
-        messages = [
-            {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
-            {"role": "user", "content": user_msg},
-        ]
+        if self.config.merge_system_into_user:
+            # Mistral-family models reject system roles; fold it into user.
+            messages = [
+                {"role": "user", "content": JUDGE_SYSTEM_PROMPT + "\n\n" + user_msg},
+            ]
+        else:
+            messages = [
+                {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+                {"role": "user", "content": user_msg},
+            ]
 
         raw = await self._complete(messages)
         try:

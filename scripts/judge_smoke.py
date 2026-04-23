@@ -41,6 +41,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--limit-trajectories", type=int, default=None,
                    help="Optional: cap number of trajectories for a faster smoke test")
+    p.add_argument("--merge-system", action="store_true",
+                   help="Fold system prompt into user message (needed for Mistral)")
     return p.parse_args()
 
 
@@ -80,6 +82,7 @@ async def run(args: argparse.Namespace) -> int:
         model=args.judge_model,
         base_url=vllm_url,
         api_key="EMPTY",
+        merge_system_into_user=args.merge_system,
     )
     judge = Judge(cfg)
 

@@ -279,6 +279,39 @@ async def generate_trajectories(
 # ----------------------------------------------------------------------------
 
 
+def load_math(split: str = "train", n: Optional[int] = None, seed: int = 42) -> list[Problem]:
+    """Load the MATH dataset (Hendrycks et al.) as Problem list.
+
+    Uses `HuggingFaceH4/MATH-500` as a lightweight, 500-problem test slice that
+    doesn't require the full competition_math download. Gold answer is the
+    boxed result parsed from the solution.
+
+    split: "test" is the MATH-500 style eval set. There is no "train" split in this slice.
+    """
+    from datasets import load_dataset
+
+    ds = load_dataset("HuggingFaceH4/MATH-500", split=split if split != "train" else "test")
+    if n is not None and n < len(ds):
+        ds = ds.shuffle(seed=seed).select(range(n))
+
+    out: list[Problem] = []
+    for i, row in enumerate(ds):
+        q = row.get("problem", row.get("question", "")).strip()
+        sol = row.get("solution", "").strip()
+        # Gold answer: prefer "answer" field if present, else parse \boxed{} from solution.
+        gold = row.get("answer")
+        if not gold:
+            m = _BOXED_RE.search(sol)
+            gold = m.group(1).strip() if m else ""
+        out.append(Problem(
+            problem_id=f"math-{split}-{i}",
+            problem_text=q,
+            gold_answer=str(gold),
+            source=f"math/{split}",
+        ))
+    return out
+
+
 def load_gsm8k(split: str = "train", n: Optional[int] = None, seed: int = 42) -> list[Problem]:
     """Load GSM8K as a list of Problem. `split` in {train, test}.
 
