@@ -1,0 +1,12 @@
+{
+  "n_total": 164,
+  "n_passed": 73,
+  "pass_rate": 0.4451219512195122,
+  "top_errors": {
+    "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nNameError: name 'List' is not defined. Did you mean: 'list'?\n": 14,
+    "                                                                                                                                                                                                        ": 4,
+    "Traceback (most recent call last):\n  File \"<string>\", line 21, in <module>\n  File \"<string>\", line 17, in check\nAssertionError: Error\n": 1,
+    "ould return False. Also, the list is assumed to have no negative numbers and only integers.\n                                                                                                            ": 1,
+    "  File \"<string>\", line 63\n    Sample 1: \"Hello world!\" \u2192 no commas, no whitespaces.\n                             ^\nSyntaxError: invalid character '\u2192' (U+2192)\n": 1
+  }
+}

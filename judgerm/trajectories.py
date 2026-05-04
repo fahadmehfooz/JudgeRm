@@ -23,12 +23,20 @@ import asyncio
 import os
 import re
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from openai import APIConnectionError, APITimeoutError, AsyncOpenAI, RateLimitError
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AsyncOpenAI,
+    InternalServerError,
+    NotFoundError,
+    RateLimitError,
+)
 from tenacity import (
     retry,
     retry_if_exception_type,
@@ -36,7 +44,16 @@ from tenacity import (
     wait_exponential,
 )
 
-_RETRYABLE_EXC = (APIConnectionError, APITimeoutError, RateLimitError)
+# NotFoundError + InternalServerError added because Azure Container Apps can
+# return 404/5xx for ~minutes during cold restarts and revision rollovers.
+# Without this, a transient outage silently skipped ~7K problems in one run.
+_RETRYABLE_EXC = (
+    APIConnectionError,
+    APITimeoutError,
+    RateLimitError,
+    NotFoundError,
+    InternalServerError,
+)
 
 # Caps to keep runs bounded.
 MAX_STEPS_PER_TRAJECTORY = 40
@@ -177,8 +194,11 @@ def segment_steps(reasoning: str, max_steps: int = MAX_STEPS_PER_TRAJECTORY) -> 
 
 @retry(
     retry=retry_if_exception_type(_RETRYABLE_EXC),
-    wait=wait_exponential(multiplier=1, min=2, max=15),
-    stop=stop_after_attempt(3),
+    # Backoff up to 5 min so a Container App cold-restart (3-5 min) is rideable.
+    wait=wait_exponential(multiplier=2, min=5, max=300),
+    # 8 attempts × max 5 min each = up to ~30 min before giving up. Long but
+    # bounded; the alternative is silently dropping work.
+    stop=stop_after_attempt(8),
     reraise=True,
 )
 async def _complete(
@@ -274,6 +294,59 @@ async def generate_trajectories(
     return [r for r in results if r is not None]
 
 
+async def generate_trajectories_streaming(
+    client: AsyncOpenAI,
+    model: str,
+    problems: list[Problem],
+    n_samples_per_problem: int = 3,
+    concurrency: int = 8,
+    on_complete: Optional[Callable[[Trajectory], None]] = None,
+    skip_keys: Optional[set[tuple[str, int]]] = None,
+    **gen_kwargs,
+) -> list[Trajectory]:
+    """Resume-friendly variant. Crucial for the 10K run: `on_complete(traj)`
+    fires as each trajectory lands, so the script can flush to parquet every
+    N completions and recover from crashes without re-spending GPU on work
+    that was already done.
+
+    `skip_keys` — set of (problem_id, trajectory_id) pairs to skip entirely
+    (no HTTP call at all). Callers should pass `completed_ids(output_path)`
+    so a crashed run resumes for free.
+    """
+    sem = asyncio.Semaphore(concurrency)
+    skip = skip_keys or set()
+
+    async def _one(p: Problem, tid: int) -> Optional[Trajectory]:
+        if (p.problem_id, tid) in skip:
+            return None
+        async with sem:
+            try:
+                t = await generate_trajectory(
+                    client, model, p, trajectory_id=tid, **gen_kwargs
+                )
+            except Exception as e:
+                print(
+                    f"[warn] failed {p.problem_id} trajectory {tid}: "
+                    f"{type(e).__name__}: {e}"
+                )
+                return None
+        if on_complete is not None:
+            # Isolate callback faults — a bad flush shouldn't poison generation.
+            try:
+                on_complete(t)
+            except Exception as e:
+                print(f"[warn] on_complete failed for {t.problem_id}/{tid}: {e}")
+        return t
+
+    tasks = [
+        _one(p, tid)
+        for p in problems
+        for tid in range(n_samples_per_problem)
+    ]
+    results = await asyncio.gather(*tasks)
+    return [r for r in results if r is not None]
+
+
 # ----------------------------------------------------------------------------
 # Dataset loading
 # ----------------------------------------------------------------------------
@@ -308,6 +381,95 @@ def load_math(split: str = "train", n: Optional[int] = None, seed: int = 42) -> 
             problem_text=q,
             gold_answer=str(gold),
             source=f"math/{split}",
+        ))
+    return out
+
+
+def load_humaneval(n: Optional[int] = None, seed: int = 42) -> list[Problem]:
+    """Load HumanEval (Chen et al. 2021) as Problem list.
+
+    Gold answer per row is the `canonical_solution` + `test` concatenation —
+    we can't do string-equality grading on code, so we store both and
+    depend on the evaluator (judgerm.code_eval) to run the tests.
+
+    Note: `gold_answer` here is a proxy; use `extra.test` at eval time.
+    HumanEval has 164 problems in the "test" split (the only split).
+    """
+    from datasets import load_dataset
+
+    ds = load_dataset("openai_humaneval", split="test")
+    if n is not None and n < len(ds):
+        ds = ds.shuffle(seed=seed).select(range(n))
+
+    out: list[Problem] = []
+    for i, row in enumerate(ds):
+        task_id = row["task_id"]  # e.g. "HumanEval/0"
+        prompt = row["prompt"].rstrip()
+        tests = row["test"]
+        canonical = row.get("canonical_solution", "")
+        # problem_text: the function signature + docstring. Model fills body.
+        # Gold answer: for string-match grading we set the canonical body;
+        # real grading runs `tests` via the code evaluator.
+        out.append(Problem(
+            problem_id=f"humaneval-{task_id.replace('/', '-').lower()}-{i}",
+            problem_text=(
+                prompt
+                + "\n\nComplete this function. Reason about the algorithm "
+                "step by step, then emit ONLY the function body (no markdown "
+                "fence) as your final answer."
+            ),
+            gold_answer=canonical.strip(),
+            source="humaneval/test",
+        ))
+    return out
+
+
+def load_mmlu_pro_math(n: Optional[int] = None, seed: int = 42,
+                      split: str = "test") -> list[Problem]:
+    """Load MMLU-Pro math subset (Wang et al. 2024).
+
+    We use this as the Day-2 third benchmark when GPQA's license blocks
+    automated download. MMLU-Pro is CC-BY-4.0 and unrestricted. We filter
+    to the "math" category — ~1.3K problems, multiple-choice with a single
+    lettered answer.
+
+    gold_answer is the correct option letter (e.g. "C"). Match against the
+    model's last uppercase letter in answer text as a fallback heuristic
+    (extract_final_answer returns the raw answer; comparison is done at
+    eval time).
+    """
+    from datasets import load_dataset
+
+    ds = load_dataset("TIGER-Lab/MMLU-Pro", split=split)
+    ds = ds.filter(lambda r: str(r.get("category", "")).lower() == "math")
+
+    if n is not None and n < len(ds):
+        ds = ds.shuffle(seed=seed).select(range(n))
+
+    out: list[Problem] = []
+    for i, row in enumerate(ds):
+        options = row.get("options") or []
+        # Build a multiple-choice prompt: "A) ...  B) ..."
+        opts_text = "\n".join(
+            f"{chr(65 + j)}) {opt}" for j, opt in enumerate(options)
+        )
+        q = row.get("question", "").strip()
+        prompt = (
+            f"{q}\n\n{opts_text}\n\n"
+            "Solve step by step. Then give the final answer as \\boxed{LETTER} "
+            "where LETTER is one of A, B, C, ..."
+        )
+        # gold: the correct answer letter (answer_index 0→A, 1→B, ...)
+        ai = row.get("answer_index")
+        if ai is None and row.get("answer"):
+            # Some versions store "answer": "A"
+            ai = ord(str(row["answer"]).strip().upper()[0]) - 65
+        gold_letter = chr(65 + int(ai)) if ai is not None else ""
+        out.append(Problem(
+            problem_id=f"mmlupro-math-{split}-{i}",
+            problem_text=prompt,
+            gold_answer=gold_letter,
+            source=f"mmlu-pro-math/{split}",
         ))
     return out
 

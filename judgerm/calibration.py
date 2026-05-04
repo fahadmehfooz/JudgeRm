@@ -88,19 +88,25 @@ class Calibrator:
         X: np.ndarray,
         y: np.ndarray,
         feature_names: Optional[list[str]] = None,
+        sample_weight: Optional[np.ndarray] = None,
     ) -> "Calibrator":
-        """Fit LR → then isotonic on LR's predicted probs."""
+        """Fit LR → then isotonic on LR's predicted probs.
+
+        `sample_weight` (optional) is forwarded to LogisticRegression and
+        IsotonicRegression. Used by hard-negative mining to up-weight high-
+        disagreement steps; defaults to uniform weighting.
+        """
         from sklearn.isotonic import IsotonicRegression
         from sklearn.linear_model import LogisticRegression
 
         self.lr = LogisticRegression(max_iter=1000, class_weight="balanced")
-        self.lr.fit(X, y)
+        self.lr.fit(X, y, sample_weight=sample_weight)
 
         # Calibrate on the same fit set (in a real paper use a holdout; here,
         # the dataset is small and we care more about shape than pristine perf)
         raw_probs = self.lr.predict_proba(X)[:, 1]
         self.iso = IsotonicRegression(out_of_bounds="clip")
-        self.iso.fit(raw_probs, y)
+        self.iso.fit(raw_probs, y, sample_weight=sample_weight)
 
         self.feature_names = feature_names or [f"f{i}" for i in range(X.shape[1])]
         return self

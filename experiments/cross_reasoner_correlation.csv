@@ -1,0 +1,2 @@
+reasoner,judge_a,judge_b,n_steps,pearson,spearman
+Qwen3-32B,llama-3.1-8b-instant,llama-3.3-70b-versatile,226,0.46091792540854526,0.494419568361009

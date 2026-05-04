@@ -32,6 +32,10 @@ dist/
 .idea/
 *.swp
 
+# Claude Code (machine-local session state and personal notes)
+.claude/
+CLAUDE.md
+
 # macOS
 .DS_Store
 
@@ -41,12 +45,19 @@ mlruns/
 outputs/
 tmp/
 
-# Paper build artifacts
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.bbl
-paper/*.blg
-paper/*.fdb_latexmk
-paper/*.fls
-paper/*.synctex.gz
+# Paper LaTeX — withheld from public repo until after NeurIPS double-blind review.
+# Re-add (or remove this rule) once the paper is accepted / on arXiv.
+paper/
+
+# Audit pipeline (deleted — kept here defensively in case it gets regenerated)
+scripts/audit/
+
+# Large experiment artifacts — reproducible from raw data, too big for git
+experiments/snapshots/
+logs/
+
+# Submission build bundle (regenerable)
+_submission_staging/
+
+# Test cache
+.pytest_cache/

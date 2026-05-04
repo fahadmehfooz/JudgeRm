@@ -1,0 +1,5 @@
+judge,pearson_r_vs_groq,spearman_rho_vs_groq,mean_abs_diff_vs_groq,n
+qwen,0.6662,0.6057,0.175,150
+llama,0.5726,0.4664,0.14,150
+mistral,0.5868,0.5037,0.1433,150
+ensemble,0.7042,0.606,0.1483,150

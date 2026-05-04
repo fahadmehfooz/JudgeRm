@@ -17,11 +17,12 @@ pyarrow==17.0.0            # parquet
 numpy==1.26.4
 tqdm==4.66.5
 
-# --- Phase R2: PRM training (added when we get there; uncomment to enable) ---
-# torch==2.4.1
-# transformers==4.45.2
-# accelerate==1.0.1
-# scikit-learn==1.5.2      # isotonic regression for calibration
+# --- Phase R2: PRM training ---
+torch==2.4.1
+sentence-transformers==3.1.1   # frozen MiniLM backbone for neural PRM
+scikit-learn==1.5.2            # isotonic regression + LR baseline
+# transformers==4.45.2         # pulled in transitively by sentence-transformers
+# accelerate==1.0.1            # enable if we add full fine-tunes
 
 # --- Phase R5: paper figures (added when we get there) ---
 # matplotlib==3.9.2

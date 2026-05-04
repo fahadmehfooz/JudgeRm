@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "judgerm"
 version = "0.1.0"
 description = "Calibrated LLM-as-judge process reward models for compute-adaptive reasoning"
-authors = [{name = "Fahad Mehfooz"}]
+authors = [{name = "Anonymous Author"}]
 requires-python = ">=3.10"
 license = {text = "MIT"}
 dynamic = ["dependencies"]

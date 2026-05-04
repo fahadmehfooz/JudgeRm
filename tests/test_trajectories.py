@@ -18,6 +18,7 @@ from judgerm.trajectories import (
     completed_ids,
     extract_final_answer,
     extract_reasoning,
+    generate_trajectories_streaming,
     generate_trajectory,
     load_trajectories,
     save_trajectories,
@@ -234,3 +235,77 @@ def test_completed_ids(tmp_path: Path):
     )
     ids = completed_ids(path)
     assert ids == {("p1", 0), ("p1", 1), ("p2", 0)}
+
+
+# ---------------------------------------------------------------------------
+# generate_trajectories_streaming
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_streaming_fires_on_complete_and_honors_skip_keys():
+    from openai import AsyncOpenAI
+
+    client = AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY")
+    raw = "<think>\nAdd 1+1.\n\nResult is 2.\n</think>\n\\boxed{2}"
+
+    problems = [
+        Problem(problem_id="p1", problem_text="q", gold_answer="2", source="x"),
+        Problem(problem_id="p2", problem_text="q", gold_answer="2", source="x"),
+    ]
+    skip = {("p1", 0)}  # pretend p1/tid=0 already done; should be skipped entirely
+
+    seen_keys: list[tuple[str, int]] = []
+
+    def _on_complete(t: Trajectory) -> None:
+        seen_keys.append((t.problem_id, t.trajectory_id))
+
+    with patch.object(
+        client.chat.completions, "create",
+        new=AsyncMock(return_value=_mock_chat_resp(raw)),
+    ) as mock_create:
+        results = await generate_trajectories_streaming(
+            client, "m", problems,
+            n_samples_per_problem=2,
+            concurrency=2,
+            on_complete=_on_complete,
+            skip_keys=skip,
+        )
+
+    # 4 total tasks, 1 skipped → 3 results, 3 callbacks, 3 HTTP calls.
+    assert len(results) == 3
+    assert len(seen_keys) == 3
+    assert ("p1", 0) not in seen_keys
+    assert mock_create.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_streaming_callback_error_does_not_poison_batch():
+    """A bad on_complete must not kill the whole run."""
+    from openai import AsyncOpenAI
+
+    client = AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY")
+    raw = "<think>\nDo math.\n\nDone.\n</think>\n\\boxed{7}"
+
+    problems = [Problem(problem_id=f"p{i}", problem_text="q",
+                        gold_answer="7", source="x") for i in range(3)]
+
+    call_count = {"n": 0}
+
+    def _bad_callback(t: Trajectory) -> None:
+        call_count["n"] += 1
+        if call_count["n"] == 2:
+            raise RuntimeError("boom")
+
+    with patch.object(
+        client.chat.completions, "create",
+        new=AsyncMock(return_value=_mock_chat_resp(raw)),
+    ):
+        results = await generate_trajectories_streaming(
+            client, "m", problems,
+            n_samples_per_problem=1, concurrency=1,
+            on_complete=_bad_callback,
+        )
+
+    assert len(results) == 3  # all three generated despite one callback blowup
+    assert call_count["n"] == 3  # callback fired for each

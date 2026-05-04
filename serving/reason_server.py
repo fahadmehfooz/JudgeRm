@@ -7,7 +7,7 @@ Given a problem, this server:
   4. Returns the answer + per-step scores + stop-point decision
 
 Run locally:
-    export VLLM_BASE_URL="https://mlops-vllm.thankfulground-739a0387.eastus.azurecontainerapps.io/v1"
+    export VLLM_BASE_URL="https://mlops-vllm.<...>.azurecontainerapps.io/v1"
     export REASONING_MODEL="Qwen/Qwen2.5-7B-Instruct-AWQ"
     export JUDGE_MODEL="Qwen/Qwen2.5-7B-Instruct-AWQ"
     export CALIBRATOR_PATH="checkpoints/calibrator.joblib"

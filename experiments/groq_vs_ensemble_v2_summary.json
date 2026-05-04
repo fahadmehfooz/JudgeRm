@@ -1,0 +1,13 @@
+{
+  "n_steps_compared": 150,
+  "judges_in_ensemble": [
+    "qwen_score",
+    "llama_score",
+    "mistral_score"
+  ],
+  "ensemble_pearson_r_vs_groq": 0.7042,
+  "ensemble_spearman_rho_vs_groq": 0.606,
+  "ensemble_mean_abs_diff_vs_groq": 0.1483,
+  "best_single_judge": "ensemble",
+  "best_single_pearson_r": 0.7042
+}

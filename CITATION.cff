@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use JudgeRM in your research, please cite it as below."
+title: "JudgeRM: Calibrated Open-Model Ensemble Process Reward Models for Compute-Adaptive Reasoning"
+authors:
+  - family-names: Mehfooz
+    given-names: Fahad
+    email: fahad@menudata.ai
+    affiliation: MenuData
+  - family-names: Mehfooz
+    given-names: Faisal
+    email: faimeh@meta.com
+    affiliation: Meta
+type: software
+license: MIT
+repository-code: "https://github.com/fahadmehfooz/JudgeRM"
+date-released: 2026-04-28
+abstract: >-
+  Calibrated small-open-model process reward models (PRMs) for
+  compute-adaptive reasoning at inference time. Trains a PRM from a
+  3-judge open-weight ensemble (Qwen-7B + Llama-8B + Mistral-7B) on
+  trajectories from a small reasoning model (R1-Distill-Qwen-1.5B),
+  shows the resulting PRM controller dominates an LR baseline across
+  the cost-Pareto, generalises to bigger reasoners (Qwen3-32B,
+  GPT-OSS-120B), and to a different domain (HumanEval). Total cloud
+  spend to reproduce: ~$6.50 of Azure free credit + $0 on Groq free
+  tier.
+keywords:
+  - process-reward-model
+  - prm
+  - inference-time-compute
+  - llm-as-judge
+  - reasoning
+  - calibration
+  - open-models
+preferred-citation:
+  type: article
+  title: "JudgeRM: Calibrated Open-Model Ensemble Process Reward Models for Compute-Adaptive Reasoning"
+  authors:
+    - family-names: Mehfooz
+      given-names: Fahad
+    - family-names: Mehfooz
+      given-names: Faisal
+  year: 2026

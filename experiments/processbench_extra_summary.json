@@ -1,0 +1,44 @@
+{
+  "k9_mc": {
+    "per_split_best_tau": {
+      "olympiadbench": {
+        "best_tau": 0.3,
+        "f1": 0.28231102985354506,
+        "acc_correct": 0.3864306784660767,
+        "acc_error": 0.22239031770045387,
+        "n_correct": 339,
+        "n_error": 661
+      },
+      "omnimath": {
+        "best_tau": 0.3,
+        "f1": 0.32249203748309274,
+        "acc_correct": 0.4979253112033195,
+        "acc_error": 0.23847167325428195,
+        "n_correct": 241,
+        "n_error": 759
+      }
+    },
+    "avg_f1_best_per_split": 0.3024015336683189
+  },
+  "k17_ensemble": {
+    "per_split_best_tau": {
+      "olympiadbench": {
+        "best_tau": 0.6,
+        "f1": 0.3045879917073167,
+        "acc_correct": 0.5988200589970502,
+        "acc_error": 0.2042360060514372,
+        "n_correct": 339,
+        "n_error": 661
+      },
+      "omnimath": {
+        "best_tau": 0.6,
+        "f1": 0.30717517735984934,
+        "acc_correct": 0.5477178423236515,
+        "acc_error": 0.2134387351778656,
+        "n_correct": 241,
+        "n_error": 759
+      }
+    },
+    "avg_f1_best_per_split": 0.30588158453358305
+  }
+}

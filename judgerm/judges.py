@@ -135,10 +135,26 @@ _RETRYABLE_EXC = (
 )
 
 
+# Cap prior-step context to keep judge prompts under 4096 tokens (the AWQ
+# default max-model-len). Long-trajectory cases (>40 steps) used to overflow
+# and silently lose ~5% of late-step judgments.
+MAX_PRIOR_STEPS_IN_PROMPT = 12
+
+
 def _format_prior_steps(prior_steps: list[str]) -> str:
     if not prior_steps:
         return "(none)"
-    return "\n".join(f"Step {i + 1}: {s}" for i, s in enumerate(prior_steps))
+    if len(prior_steps) <= MAX_PRIOR_STEPS_IN_PROMPT:
+        return "\n".join(f"Step {i + 1}: {s}" for i, s in enumerate(prior_steps))
+    # Keep the first 2 (problem framing) + the last K (recent context),
+    # elide the middle so position numbers stay correct.
+    head = prior_steps[:2]
+    tail_start = len(prior_steps) - (MAX_PRIOR_STEPS_IN_PROMPT - 2)
+    tail = prior_steps[tail_start:]
+    parts = [f"Step {i + 1}: {s}" for i, s in enumerate(head)]
+    parts.append(f"... ({tail_start - 2} earlier steps elided to fit context window) ...")
+    parts.extend(f"Step {tail_start + i + 1}: {s}" for i, s in enumerate(tail))
+    return "\n".join(parts)
 
 
 def _parse_verdict(raw: str) -> JudgeVerdict:

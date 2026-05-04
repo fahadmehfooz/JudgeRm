@@ -1,0 +1,18 @@
+{
+  "n_step_rows": 4530,
+  "n_boot": 500,
+  "point": {
+    "ensemble_mean_at_inference": 0.6386544484735736,
+    "math_shepherd_baseline": 0.723369983067968
+  },
+  "auc_ensemble_mean_at_inference": {
+    "mean": 0.6386986481780146,
+    "ci95_lo": 0.6199617524435374,
+    "ci95_hi": 0.6570345764302402
+  },
+  "auc_math_shepherd_baseline": {
+    "mean": 0.7243274607320256,
+    "ci95_lo": 0.707091318121608,
+    "ci95_hi": 0.7423290604005814
+  }
+}

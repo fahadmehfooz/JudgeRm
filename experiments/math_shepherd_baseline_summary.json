@@ -1,0 +1,14 @@
+{
+  "n_step_rows": 4539,
+  "n_val_traj": 250,
+  "auc_vs_traj_correct": 0.7238004755526483,
+  "brier_vs_traj_correct": 0.16205866428042467,
+  "auc_vs_ensemble_mean_score_binarized": 0.8078000862322945,
+  "brier_vs_ensemble_mean_score": 0.06403429843058187,
+  "judgerm_hs_prm_ensemble_auc_5seed_mean": 0.8969,
+  "judgerm_hs_prm_mc_auc_5seed_mean": 0.7667,
+  "judgerm_lr_baseline_auc_5seed_mean": 0.6474,
+  "model": "peiyi9979/math-shepherd-mistral-7b-prm",
+  "device": "mps",
+  "dtype": "float16"
+}

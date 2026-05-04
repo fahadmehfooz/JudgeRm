@@ -1,0 +1,5 @@
+calibrator,reasoning_model,n,n_early_stopped,n_ran_to_end,full_accuracy,early_accuracy_all,early_accuracy_on_stopped,early_answered_on_stopped,full_accuracy_on_stopped,mean_tokens_saved_all,mean_tokens_saved_on_stopped
+R1-trained,R1-Distill-Qwen-1.5B,4597,4180,417,0.7970415488361975,0.14705242549488798,0.11913875598086124,0.8315789473684211,0.8294258373205742,0.5814884516780113,0.639498184776033
+R1-trained,Mistral-7B-Instruct,500,272,228,0.218,0.132,0.09926470588235294,0.9926470588235294,0.25735294117647056,0.25022636737039944,0.4599749400191166
+Mistral-trained,R1-Distill-Qwen-1.5B,4597,0,4597,0.7970415488361975,0.7691973025886447,0.0,0.0,0.0,0.0,0.0
+Mistral-trained,Mistral-7B-Instruct,500,0,500,0.218,0.218,0.0,0.0,0.0,0.0,0.0
