@@ -54,6 +54,7 @@ scripts/audit/
 
 # Large experiment artifacts — reproducible from raw data, too big for git
 experiments/snapshots/
+experiments/*.log
 logs/
 
 # Submission build bundle (regenerable)
